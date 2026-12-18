@@ -14,7 +14,8 @@ targets:
       - path: ContentView.swift
       - path: PitoAimingToolApp.swift
     settings:
-      base:
+            base:
         PRODUCT_BUNDLE_IDENTIFIER: com.omed6.PitoAimingTool
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
