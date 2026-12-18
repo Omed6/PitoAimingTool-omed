@@ -38,22 +38,21 @@ struct ContentView: View {
             VStack(spacing: 12) {
                 header
                 PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                    Label("Import game screenshot", systemImage: "photo")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(Color.blue, in: RoundedRectangle(cornerRadius: 12))
-                }
-                if image != nil {
-                    Button { Task { await scanForBallCandidates() } } label: {
-                        Label(isScanning ? "Scanning table…" : "Auto-scan ball candidates", systemImage: "viewfinder")
-                            .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 10)
-                            .background(Color.green.opacity(0.22), in: RoundedRectangle(cornerRadius: 12))
-                    }.disabled(isScanning)
-                }
-                .onChange(of: selectedPhoto) { item in
-                    Task { await loadImage(item) }
-                }
+    Label("Import game screenshot", systemImage: "photo")
+        .font(.headline)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .background(Color.blue, in: RoundedRectangle(cornerRadius: 12))
+}
+.onChange(of: selectedPhoto) { item in
+    Task { await loadImage(item) }
+}
+
+if image != nil {
+    Button { Task { await scanForBallCandidates() } } label: {
+        Label(isScanning ? "Scanning table…" : "Auto-scan ball candidates", systemImage: "viewfinder")
+    }.disabled(isScanning)
+}
 
                 if let image {
                     GeometryReader { geo in
