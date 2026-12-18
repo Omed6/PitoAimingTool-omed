@@ -209,7 +209,7 @@ struct ContentView: View {
             try VNImageRequestHandler(cgImage: cgImage, options: [:]).perform([request])
             let contours = request.results?.flatMap { $0.topLevelContours } ?? []
             let points: [CGPoint] = contours.compactMap { contour in
-                let b = contour.boundingBox
+                let b = contour.normalizedPath.boundingBoxOfPath
                 guard b.width > 0.006, b.height > 0.006, b.width < 0.12, b.height < 0.12,
                       (0.68...1.32).contains(b.width / b.height), b.width * b.height > 0.00004 else { return nil }
                 return CGPoint(x: imageRect.minX + b.midX * imageRect.width,
