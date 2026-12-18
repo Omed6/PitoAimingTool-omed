@@ -1,1 +1,20 @@
 
+name: PitoAimingTool
+
+options:
+  bundleIdPrefix: com.omed6
+  deploymentTarget:
+    iOS: "16.0"
+
+targets:
+  PitoAimingTool:
+    type: application
+    platform: iOS
+    sources:
+      - path: ContentView.swift
+      - path: PitoAimingToolApp.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.omed6.PitoAimingTool
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
