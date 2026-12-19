@@ -1,23 +1,16 @@
-
 import ReplayKit
+import Vision
+import CoreImage
 import CoreMedia
 
 class SampleHandler: RPBroadcastSampleHandler {
 
-    override func broadcastStarted(withSetupInfo setupInfo: [String : NSObject]?) {
-        print("Pito live broadcast started")
-    }
+    private let sequenceHandler = VNSequenceRequestHandler()
 
-    override func broadcastPaused() {
-        print("Broadcast paused")
-    }
-
-    override func broadcastResumed() {
-        print("Broadcast resumed")
-    }
-
-    override func broadcastFinished() {
-        print("Broadcast finished")
+    override func broadcastStarted(
+        withSetupInfo setupInfo: [String : NSObject]?
+    ) {
+        print("Pito live detection started")
     }
 
     override func processSampleBuffer(
@@ -26,13 +19,30 @@ class SampleHandler: RPBroadcastSampleHandler {
     ) {
         guard sampleBufferType == .video else { return }
 
-        guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else {
+        guard let pixelBuffer =
+            CMSampleBufferGetImageBuffer(sampleBuffer) else {
             return
         }
 
-        let width = CVPixelBufferGetWidth(pixelBuffer)
-        let height = CVPixelBufferGetHeight(pixelBuffer)
+        let request = VNDetectContoursRequest()
+        request.contrastAdjustment = 1.0
+        request.maximumImageDimension = 640
 
-        print("Pito received live frame: \(width) x \(height)")
+        do {
+            try sequenceHandler.perform(
+                [request],
+                on: pixelBuffer
+            )
+
+            let count = request.results?.count ?? 0
+            print("Pito live frame detected. Contours: \(count)")
+
+        } catch {
+            print("Vision detection error: \(error)")
+        }
+    }
+
+    override func broadcastFinished() {
+        print("Pito live detection stopped")
     }
 }
