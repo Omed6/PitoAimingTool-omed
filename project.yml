@@ -1,3 +1,4 @@
+
 name: PitoAimingTool
 
 options:
@@ -12,9 +13,29 @@ targets:
     sources:
       - path: ContentView.swift
       - path: PitoAimingToolApp.swift
+    dependencies:
+      - target: PitoBroadcastExtension
+        embed: true
+        codeSign: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.omed6.PitoAimingTool
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES
+
+  PitoBroadcastExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: PitoBroadcastExtension
+        includes:
+          - SampleHandler.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.omed6.PitoAimingTool.BroadcastExtension
+        INFOPLIST_FILE: PitoBroadcastExtension/Info.plist
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
