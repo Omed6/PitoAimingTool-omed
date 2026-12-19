@@ -33,27 +33,41 @@ final class SampleHandler: RPBroadcastSampleHandler {
         request.maximumImageDimension = 640
 
         do {
-            try sequenceHandler.perform([request], on: pixelBuffer)
+            try sequenceHandler.perform(
+                [request],
+                on: pixelBuffer
+            )
 
-            let candidates = (request.results ?? []).flatMap {
-                observation in
+            var candidates: [String] = []
 
-                observation.topLevelContours.compactMap { contour in
-                    let b = contour.normalizedPath.boundingBoxOfPath
+            if let observations = request.results {
+                for observation in observations {
+                    for contour in observation.topLevelContours {
+                        let bounds =
+                            contour.normalizedPath.boundingBoxOfPath
 
-                    guard b.width >= 0.008,
-                          b.height >= 0.008,
-                          b.width <= 0.12,
-                          b.height <= 0.12,
-                          (0.72...1.28).contains(b.width / b.height)
-                    else {
-                        return nil
+                        guard bounds.width >= 0.008,
+                              bounds.height >= 0.008,
+                              bounds.width <= 0.12,
+                              bounds.height <= 0.12,
+                              bounds.height > 0 else {
+                            continue
+                        }
+
+                        let ratio = bounds.width / bounds.height
+
+                        guard (0.72...1.28).contains(ratio) else {
+                            continue
+                        }
+
+                        candidates.append(
+                            String(
+                                format: "(x: %.3f, y: %.3f)",
+                                bounds.midX,
+                                bounds.midY
+                            )
+                        )
                     }
-
-                    return String(
-                        format: "(x: %.3f, y: %.3f)",
-                        b.midX, b.midY
-                    )
                 }
             }
 
@@ -64,7 +78,10 @@ final class SampleHandler: RPBroadcastSampleHandler {
             )
 
         } catch {
-            NSLog("Pito detection error: %@", error.localizedDescription)
+            NSLog(
+                "Pito detection error: %@",
+                error.localizedDescription
+            )
         }
     }
 
