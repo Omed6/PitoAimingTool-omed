@@ -2,71 +2,87 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var cuePoint: CGPoint?
-    @State private var objectPoint: CGPoint?
-    @State private var selectingCue = true
-    @State private var showContactGuide = true
+    @State private var cue: CGPoint?
+    @State private var target: CGPoint?
+    @State private var choosingCue = true
+    @State private var showContact = true
     @State private var bankShot = false
 
+    private let radius: CGFloat = 9
+    private let rail: CGFloat = 18
+
     private var angle: String {
-        guard let cuePoint, let objectPoint else { return "--" }
-        let radians = atan2(
-            objectPoint.y - cuePoint.y,
-            objectPoint.x - cuePoint.x
-        )
-        return String(format: "%.1f°", radians * 180 / .pi)
+        guard let cue, let target else { return "--" }
+        let a = atan2(target.y - cue.y,
+                      target.x - cue.x) * 180 / .pi
+        return String(format: "%.1f°", a)
     }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 16) {
-                Text(selectingCue
-                     ? "Tap to place cue ball"
-                     : "Tap to place target ball")
+                Text(choosingCue
+                     ? "Tap cue ball position"
+                     : "Tap object ball position")
                     .font(.headline)
 
-                GeometryReader { geometry in
+                GeometryReader { geo in
                     ZStack {
-                        RoundedRectangle(cornerRadius: 20)
-                            .fill(Color.green.opacity(0.65))
+                        RoundedRectangle(cornerRadius: 18)
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color(red: 0.12, green: 0.57, blue: 0.62),
+                                        Color(red: 0.02, green: 0.30, blue: 0.39)
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
 
-                        RoundedRectangle(cornerRadius: 20)
-                            .stroke(Color.brown, lineWidth: 12)
+                        RoundedRectangle(cornerRadius: 18)
+                            .stroke(.brown, lineWidth: 13)
+
+                        ForEach(0..<6, id: \.self) { i in
+                            Circle()
+                                .fill(.black)
+                                .frame(width: 18, height: 18)
+                                .position(pocket(i, geo.size))
+                        }
 
                         Canvas { context, size in
-                            drawTable(
-                                context: &context,
-                                size: size
-                            )
+                            drawGuides(context: &context, size: size)
                         }
+                        .allowsHitTesting(false)
                     }
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
                     .contentShape(Rectangle())
                     .gesture(
                         DragGesture(minimumDistance: 0)
                             .onEnded { value in
-                                let point = CGPoint(
-                                    x: min(max(value.location.x, 18),
-                                           geometry.size.width - 18),
-                                    y: min(max(value.location.y, 18),
-                                           geometry.size.height - 18)
+                                let p = CGPoint(
+                                    x: min(max(value.location.x, rail + radius),
+                                           geo.size.width - rail - radius),
+                                    y: min(max(value.location.y, rail + radius),
+                                           geo.size.height - rail - radius)
                                 )
 
-                                if selectingCue {
-                                    cuePoint = point
-                                    objectPoint = nil
-                                    selectingCue = false
+                                if choosingCue {
+                                    cue = p
+                                    target = nil
+                                    choosingCue = false
                                 } else {
-                                    objectPoint = point
-                                    selectingCue = true
+                                    target = p
+                                    choosingCue = true
                                 }
                             }
                     )
                 }
-                .frame(height: 330)
+                .frame(height: 300)
 
                 HStack {
                     VStack(alignment: .leading) {
-                        Text("Aim angle")
+                        Text("AIM ANGLE")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Text(angle)
@@ -76,23 +92,20 @@ struct ContentView: View {
                     Spacer()
 
                     Button("Reset") {
-                        cuePoint = nil
-                        objectPoint = nil
-                        selectingCue = true
+                        cue = nil
+                        target = nil
+                        choosingCue = true
                     }
                     .buttonStyle(.bordered)
                 }
 
-                Toggle("Show contact guide",
-                       isOn: $showContactGuide)
+                Toggle("Contact point", isOn: $showContact)
+                Toggle("Bank shot guideline", isOn: $bankShot)
 
-                Toggle("Bank shot guide",
-                       isOn: $bankShot)
-
-                Text("Place the cue ball first, then the target ball. Pito draws a practice guideline.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-
+                Text("White: cue-ball path")
+                Text("Orange: object-ball path")
+                Text("Blue: cushion reflection")
+                
                 Spacer()
             }
             .padding()
@@ -100,114 +113,130 @@ struct ContentView: View {
         }
     }
 
-    private func drawTable(
+    private func pocket(_ i: Int, _ size: CGSize) -> CGPoint {
+        let x = i % 3 == 0 ? rail :
+                i % 3 == 1 ? size.width / 2 : size.width - rail
+        let y = i < 3 ? rail : size.height - rail
+        return CGPoint(x: x, y: y)
+    }
+
+    private func drawGuides(
         context: inout GraphicsContext,
         size: CGSize
     ) {
-        guard let cuePoint else { return }
+        guard let cue else { return }
 
-        let radius: CGFloat = 10
-
-        if let objectPoint {
-            let dx = objectPoint.x - cuePoint.x
-            let dy = objectPoint.y - cuePoint.y
-            let distance = max(1, hypot(dx, dy))
-
-            let ux = dx / distance
-            let uy = dy / distance
+        if let target {
+            let dx = target.x - cue.x
+            let dy = target.y - cue.y
+            let d = max(1, hypot(dx, dy))
+            let ux = dx / d
+            let uy = dy / d
 
             let ghost = CGPoint(
-                x: objectPoint.x - ux * radius * 2,
-                y: objectPoint.y - uy * radius * 2
+                x: target.x - ux * radius * 2,
+                y: target.y - uy * radius * 2
             )
 
-            var cueLine = Path()
-            cueLine.move(to: cuePoint)
-            cueLine.addLine(to: ghost)
+            var white = Path()
+            white.move(to: cue)
+            white.addLine(to: ghost)
 
             context.stroke(
-                cueLine,
-                with: .color(.cyan),
-                style: StrokeStyle(
-                    lineWidth: 3,
-                    lineCap: .round,
-                    dash: [8, 5]
-                )
+                white,
+                with: .color(.white),
+                style: StrokeStyle(lineWidth: 3, lineCap: .round)
             )
 
-            if showContactGuide {
-                let ghostCircle = CGRect(
+            if showContact {
+                let rect = CGRect(
                     x: ghost.x - radius,
                     y: ghost.y - radius,
                     width: radius * 2,
                     height: radius * 2
                 )
-
                 context.stroke(
-                    Path(ellipseIn: ghostCircle),
-                    with: .color(.yellow),
+                    Path(ellipseIn: rect),
+                    with: .color(.white),
                     lineWidth: 2
                 )
             }
 
-            var targetLine = Path()
-            targetLine.move(to: objectPoint)
+            var orange = Path()
+            orange.move(to: target)
 
             if bankShot {
-                let edgeX = ux >= 0 ? size.width - 15 : 15
-                let edgeY = uy >= 0 ? size.height - 15 : 15
+                let minX = rail + radius
+                let maxX = size.width - rail - radius
+                let minY = rail + radius
+                let maxY = size.height - rail - radius
 
-                let tx = ux == 0 ? .infinity :
-                    (edgeX - objectPoint.x) / ux
-                let ty = uy == 0 ? .infinity :
-                    (edgeY - objectPoint.y) / uy
+                let tx = ux > 0 ? (maxX - target.x) / ux :
+                         ux < 0 ? (minX - target.x) / ux : .infinity
 
-                let t = [tx, ty]
-                    .filter { $0 > 0 }
-                    .min() ?? 0
+                let ty = uy > 0 ? (maxY - target.y) / uy :
+                         uy < 0 ? (minY - target.y) / uy : .infinity
 
-                let edge = CGPoint(
-                    x: objectPoint.x + ux * t,
-                    y: objectPoint.y + uy * t
+                let t = min(tx > 0 ? tx : .infinity,
+                            ty > 0 ? ty : .infinity)
+
+                let hit = CGPoint(
+                    x: target.x + ux * t,
+                    y: target.y + uy * t
                 )
 
-                targetLine.addLine(to: edge)
+                let reflected = tx < ty
+                    ? CGPoint(x: -ux, y: uy)
+                    : CGPoint(x: ux, y: -uy)
+
+                let t2x = reflected.x > 0
+                    ? (maxX - hit.x) / reflected.x
+                    : reflected.x < 0
+                    ? (minX - hit.x) / reflected.x : .infinity
+
+                let t2y = reflected.y > 0
+                    ? (maxY - hit.y) / reflected.y
+                    : reflected.y < 0
+                    ? (minY - hit.y) / reflected.y : .infinity
+
+                let t2 = min(t2x > 0 ? t2x : .infinity,
+                             t2y > 0 ? t2y : .infinity)
+
+                orange.addLine(to: hit)
+                orange.addLine(to: CGPoint(
+                    x: hit.x + reflected.x * t2,
+                    y: hit.y + reflected.y * t2
+                ))
+
+                var blue = Path()
+                blue.addEllipse(in: CGRect(
+                    x: hit.x - 4, y: hit.y - 4,
+                    width: 8, height: 8
+                ))
+                context.fill(blue, with: .color(.blue))
             } else {
-                targetLine.addLine(
-                    to: CGPoint(
-                        x: objectPoint.x + ux * 70,
-                        y: objectPoint.y + uy * 70
-                    )
-                )
+                orange.addLine(to: CGPoint(
+                    x: target.x + ux * 80,
+                    y: target.y + uy * 80
+                ))
             }
 
             context.stroke(
-                targetLine,
+                orange,
                 with: .color(.orange),
                 lineWidth: 3
             )
 
-            drawBall(
-                context: &context,
-                point: objectPoint,
-                radius: radius,
-                color: .yellow
-            )
+            drawBall(&context, target, .yellow)
         }
 
-        drawBall(
-            context: &context,
-            point: cuePoint,
-            radius: radius,
-            color: .white
-        )
+        drawBall(&context, cue, .white)
     }
 
     private func drawBall(
-        context: inout GraphicsContext,
-        point: CGPoint,
-        radius: CGFloat,
-        color: Color
+        _ context: inout GraphicsContext,
+        _ point: CGPoint,
+        _ color: Color
     ) {
         let rect = CGRect(
             x: point.x - radius,
@@ -216,11 +245,7 @@ struct ContentView: View {
             height: radius * 2
         )
 
-        context.fill(
-            Path(ellipseIn: rect),
-            with: .color(color)
-        )
-
+        context.fill(Path(ellipseIn: rect), with: .color(color))
         context.stroke(
             Path(ellipseIn: rect),
             with: .color(.black),
