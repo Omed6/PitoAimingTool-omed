@@ -25,7 +25,12 @@ class SampleHandler: RPBroadcastSampleHandler {
         with sampleBufferType: RPSampleBufferType
     ) {
         guard sampleBufferType == .video else { return }
-
-        // Live video frames will be processed here.
-    }
+guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else {
+    return
 }
+
+// Check that a valid screen frame was received.
+let width = CVPixelBufferGetWidth(pixelBuffer)
+let height = CVPixelBufferGetHeight(pixelBuffer)
+
+print("Pito received live frame: \(width) x \(height)")
